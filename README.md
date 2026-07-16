@@ -1,4 +1,4 @@
-# Naira Coach — Django + DRF
+# NoviFI — Django + DRF
 
 A budgeting app that talks like a coach: *"You spent ₦18,000 on food this
 week. At this rate you'll spend ₦72,000 this month."* Django REST Framework
