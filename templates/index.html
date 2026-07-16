@@ -1,0 +1,409 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NoviFI — Personal Finance</title>
+<link rel="manifest" href="{% static 'manifest.json' %}">
+<meta name="theme-color" content="#12161C">
+<script src="{% static 'js/theme-init.js' %}"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ===== Side nav (desktop) / bottom nav (mobile) ===== -->
+  <nav class="nav">
+    <div class="nav-brand">
+      <span class="nav-brand-mark">₦</span>
+      <span class="nav-brand-name">NoviFI</span>
+    </div>
+    <button class="nav-item active" data-view="dashboard"><span class="nav-icon">◉</span><span>Dashboard</span></button>
+    <button class="nav-item" data-view="expenses"><span class="nav-icon">▤</span><span>Expenses</span></button>
+    <button class="nav-item" data-view="income"><span class="nav-icon">▲</span><span>Income</span></button>
+    <button class="nav-item" data-view="bills"><span class="nav-icon">◷</span><span>Bills</span></button>
+    <button class="nav-item" data-view="goals"><span class="nav-icon">◈</span><span>Goals</span></button>
+    <button class="nav-item" data-view="budgets"><span class="nav-icon">▦</span><span>Budgets</span></button>
+    <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+    <div class="nav-footer">
+      <div class="nav-user">
+        <span id="nav-username">—</span>
+        <button class="logout-btn" id="logout-btn">Log out</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== Main content ===== -->
+  <main class="main">
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section class="view active" id="view-dashboard">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow" id="today-date">—</p>
+          <h1>Good to see you.</h1>
+        </div>
+        <button class="btn btn-primary" id="quick-add-btn">+ Log a spend</button>
+      </header>
+
+      <div id="verify-banner" class="banner" style="display:none;">
+        <span>Verify your email to keep your account secure.</span>
+        <button class="btn btn-ghost btn-sm" id="resend-verify-btn">Resend link</button>
+      </div>
+
+      <!-- Hero: the receipt -->
+      <div class="hero-grid">
+        <div class="receipt" id="coach-receipt">
+          <div class="receipt-head">
+            <span class="receipt-tag">FIELD NOTE</span>
+            <span class="receipt-time" id="receipt-time">—</span>
+          </div>
+          <p class="receipt-line receipt-headline" id="coach-headline">Loading your coach...</p>
+          <p class="receipt-line receipt-sub" id="coach-sub"></p>
+          <div class="receipt-divider"></div>
+          <div class="receipt-stats" id="coach-stats"></div>
+          <div class="streak-badge" id="streak-badge" style="display:none;"></div>
+        </div>
+
+        <div class="stat-stack">
+          <div class="stat-card">
+            <span class="stat-label">Spent this month</span>
+            <span class="stat-value mono" id="stat-month-spend">₦0</span>
+            <span class="stat-delta" id="stat-month-delta"></span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Projected month total</span>
+            <span class="stat-value mono" id="stat-month-projection">₦0</span>
+            <span class="stat-delta" id="stat-projection-note">Based on your current daily pace</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Net this month</span>
+            <span class="stat-value mono" id="stat-net">₦0</span>
+            <span class="stat-delta" id="stat-savings-rate">Log income to see your savings rate</span>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label">Upcoming bills (7 days)</span>
+            <span class="stat-value mono" id="stat-upcoming-bills">₦0</span>
+            <span class="stat-delta" id="stat-bills-note">No bills due</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-head"><h2>Spending, last 14 days</h2></div>
+          <canvas id="chart-trend" height="180"></canvas>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h2>Where it's going</h2></div>
+          <canvas id="chart-category" height="180"></canvas>
+          <div class="legend" id="category-legend"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Savings goals</h2>
+          <button class="btn btn-ghost btn-sm" data-view-link="goals">Manage goals →</button>
+        </div>
+        <div class="goal-strip" id="dashboard-goals"></div>
+      </div>
+    </section>
+
+    <!-- ---------- EXPENSES ---------- -->
+    <section class="view" id="view-expenses">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Ledger</p>
+          <h1>Expenses</h1>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" id="export-csv-btn">⬇ Export CSV</button>
+          <button class="btn btn-primary" data-open-modal="expense">+ Add expense</button>
+        </div>
+      </header>
+
+      <div class="filter-row">
+        <input type="text" id="filter-search" placeholder="Search notes…">
+        <select id="filter-category">
+          <option value="all">All categories</option>
+        </select>
+        <select id="filter-range">
+          <option value="7">Last 7 days</option>
+          <option value="30" selected>Last 30 days</option>
+          <option value="90">Last 90 days</option>
+          <option value="all">All time</option>
+        </select>
+        <span class="filter-total" id="filter-total">₦0 total</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="expense-table">
+          <thead>
+            <tr><th>Date</th><th>Category</th><th>Note</th><th class="right">Amount</th><th></th></tr>
+          </thead>
+          <tbody id="expense-tbody"></tbody>
+        </table>
+        <p class="empty-state" id="expense-empty">No expenses yet. Add your first one — your coach is waiting for data.</p>
+      </div>
+    </section>
+
+    <!-- ---------- INCOME ---------- -->
+    <section class="view" id="view-income">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Inflow</p>
+          <h1>Income</h1>
+        </div>
+        <button class="btn btn-primary" data-open-modal="income">+ Add income</button>
+      </header>
+
+      <div class="table-wrap">
+        <table class="table" id="income-table">
+          <thead>
+            <tr><th>Date</th><th>Source</th><th>Note</th><th class="right">Amount</th><th></th></tr>
+          </thead>
+          <tbody id="income-tbody"></tbody>
+        </table>
+        <p class="empty-state" id="income-empty">No income logged yet. Add your salary or side income to see your real savings rate.</p>
+      </div>
+    </section>
+
+    <!-- ---------- BILLS ---------- -->
+    <section class="view" id="view-bills">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Reminders</p>
+          <h1>Bills</h1>
+        </div>
+        <button class="btn btn-primary" data-open-modal="bill">+ Add bill</button>
+      </header>
+
+      <div class="bill-columns">
+        <div class="bill-col">
+          <h3 class="bill-col-title">Due soon</h3>
+          <div id="bills-upcoming" class="bill-list"></div>
+        </div>
+        <div class="bill-col">
+          <h3 class="bill-col-title">Everything</h3>
+          <div id="bills-all" class="bill-list"></div>
+        </div>
+      </div>
+      <p class="empty-state" id="bills-empty" style="display:none;">No bills yet. Add rent, subscriptions, or anything recurring.</p>
+    </section>
+
+    <!-- ---------- GOALS ---------- -->
+    <section class="view" id="view-goals">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Ambitions</p>
+          <h1>Savings goals</h1>
+        </div>
+        <button class="btn btn-primary" data-open-modal="goal">+ New goal</button>
+      </header>
+      <div class="goal-grid" id="goals-grid"></div>
+      <p class="empty-state" id="goals-empty" style="display:none;">No goals yet. Set one — even ₦5,000 for something small counts.</p>
+    </section>
+
+    <!-- ---------- BUDGETS ---------- -->
+    <section class="view" id="view-budgets">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Limits</p>
+          <h1>Budgets</h1>
+        </div>
+        <button class="btn btn-primary" data-open-modal="budget">+ Set a budget</button>
+      </header>
+      <div class="goal-grid" id="budgets-grid"></div>
+      <p class="empty-state" id="budgets-empty" style="display:none;">No budgets set. Cap a category — like ₦50,000/month on Food — and your coach will flag it before you blow past it.</p>
+    </section>
+
+    <!-- ---------- SETTINGS ---------- -->
+    <section class="view" id="view-settings">
+      <header class="view-header">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Settings</h1>
+        </div>
+      </header>
+
+      <div class="settings-grid">
+
+        <div class="panel">
+          <div class="panel-head"><h2>Profile</h2></div>
+          <div class="settings-row">
+            <span class="settings-label">Username</span>
+            <span class="mono" id="settings-username">—</span>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Email</span>
+            <span class="mono" id="settings-email">—</span>
+            <span class="pill" id="settings-verified-pill">unverified</span>
+          </div>
+          <form id="profile-form" class="settings-form">
+            <label>Phone number (for WhatsApp reminders)
+              <input type="tel" id="settings-phone" placeholder="+2348012345678">
+            </label>
+            <label class="settings-checkbox">
+              <input type="checkbox" id="settings-whatsapp-toggle">
+              Send me WhatsApp reminders the day before a bill is due
+            </label>
+            <button type="submit" class="btn btn-primary btn-sm">Save profile</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Change password</h2></div>
+          <form id="password-form" class="settings-form">
+            <label>Current password<input type="password" id="old-password" required></label>
+            <label>New password<input type="password" id="new-password" required minlength="6"></label>
+            <button type="submit" class="btn btn-primary btn-sm">Update password</button>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><h2>Appearance</h2></div>
+          <p class="settings-sub">Choose how NoviFI looks on this device. Saved to this browser.</p>
+          <div class="theme-mode-row" id="theme-mode-row">
+            <button type="button" class="theme-mode-btn" data-mode="dark">🌙 Dark</button>
+            <button type="button" class="theme-mode-btn" data-mode="light">☀️ Light</button>
+            <button type="button" class="theme-mode-btn" data-mode="auto">🖥 Auto</button>
+          </div>
+          <p class="settings-sub" style="margin-top:18px;">Accent color</p>
+          <div class="accent-swatch-row" id="accent-swatch-row"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Mobile bottom nav -->
+<nav class="mobile-nav">
+  <button class="mobile-nav-item active" data-view="dashboard"><span>◉</span>Home</button>
+  <button class="mobile-nav-item" data-view="expenses"><span>▤</span>Spend</button>
+  <button class="mobile-nav-item" data-view="income"><span>▲</span>Income</button>
+  <button class="mobile-nav-item" data-view="bills"><span>◷</span>Bills</button>
+  <button class="mobile-nav-item" data-view="goals"><span>◈</span>Goals</button>
+  <button class="mobile-nav-item" data-view="budgets"><span>▦</span>Budgets</button>
+  <button class="mobile-nav-item" data-view="settings"><span>⚙</span>Settings</button>
+</nav>
+
+<!-- ===== Modals ===== -->
+<div class="modal-overlay" id="modal-overlay">
+
+  <form class="modal" id="modal-expense">
+    <h3>Log a spend</h3>
+    <label>Amount (₦)<input type="number" min="0" step="1" id="exp-amount" required placeholder="18000"></label>
+    <label>Category
+      <select id="exp-category">
+        <option>Food</option><option>Transport</option><option>Data & Airtime</option>
+        <option>Rent</option><option>Utilities</option><option>Shopping</option>
+        <option>Health</option><option>Entertainment</option><option>Family & Gifts</option><option>Other</option>
+      </select>
+    </label>
+    <label>Date<input type="date" id="exp-date" required></label>
+    <label>Note (optional)<input type="text" id="exp-note" placeholder="Suya at the junction"></label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save expense</button>
+    </div>
+  </form>
+
+  <form class="modal" id="modal-income">
+    <h3>Log income</h3>
+    <label>Amount (₦)<input type="number" min="0" step="1" id="inc-amount" required placeholder="250000"></label>
+    <label>Source
+      <select id="inc-source">
+        <option>Salary</option><option>Business</option><option>Freelance</option>
+        <option>Gift</option><option>Investment</option><option>Other</option>
+      </select>
+    </label>
+    <label>Date<input type="date" id="inc-date" required></label>
+    <label>Note (optional)<input type="text" id="inc-note" placeholder="July salary"></label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save income</button>
+    </div>
+  </form>
+
+  <form class="modal" id="modal-bill">
+    <h3>Add a bill</h3>
+    <label>Name<input type="text" id="bill-name" required placeholder="DSTV Compact"></label>
+    <label>Amount (₦)<input type="number" min="0" step="1" id="bill-amount" required placeholder="21000"></label>
+    <label>Next due date<input type="date" id="bill-date" required></label>
+    <label>Repeats
+      <select id="bill-repeat">
+        <option value="none">One-off</option>
+        <option value="monthly" selected>Monthly</option>
+        <option value="weekly">Weekly</option>
+        <option value="yearly">Yearly</option>
+      </select>
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save bill</button>
+    </div>
+  </form>
+
+  <form class="modal" id="modal-goal">
+    <h3>New savings goal</h3>
+    <label>What are you saving for?<input type="text" id="goal-name" required placeholder="Rent renewal"></label>
+    <label>Target (₦)<input type="number" min="0" step="1" id="goal-target" required placeholder="500000"></label>
+    <label>Already saved (₦)<input type="number" min="0" step="1" id="goal-current" value="0"></label>
+    <label>Target date (optional)<input type="date" id="goal-date"></label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Create goal</button>
+    </div>
+  </form>
+
+  <form class="modal" id="modal-contribute">
+    <h3>Add to goal</h3>
+    <p class="modal-sub" id="contribute-goal-name"></p>
+    <label>Amount (₦)<input type="number" min="0" step="1" id="contribute-amount" required placeholder="10000"></label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Add funds</button>
+    </div>
+  </form>
+
+  <form class="modal" id="modal-budget">
+    <h3>Set a monthly budget</h3>
+    <label>Category
+      <select id="budget-category">
+        <option>Food</option><option>Transport</option><option>Data & Airtime</option>
+        <option>Rent</option><option>Utilities</option><option>Shopping</option>
+        <option>Health</option><option>Entertainment</option><option>Family & Gifts</option><option>Other</option>
+      </select>
+    </label>
+    <label>Monthly limit (₦)<input type="number" min="0" step="1" id="budget-limit" required placeholder="50000"></label>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-ghost" data-close-modal>Cancel</button>
+      <button type="submit" class="btn btn-primary">Save budget</button>
+    </div>
+  </form>
+
+</div>
+
+<div class="toast" id="toast">
+  <span id="toast-text"></span>
+  <button id="toast-undo-btn" style="display:none;">Undo</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register("{% static 'sw.js' %}").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign up — NoviFI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="{% static 'js/theme-init.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="auth-page">
+  <form class="auth-card" id="signup-form">
+    <div class="auth-brand">
+      <span class="nav-brand-mark">₦</span>
+      <span class="auth-brand-name">NoviFI</span>
+    </div>
+    <div>
+      <div class="auth-title">Create your account</div>
+      <p class="auth-sub">Takes a few seconds. No email verification needed to try it out.</p>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <label>Username<input type="text" id="username" autocomplete="username" required></label>
+    <label>Email (optional)<input type="email" id="email" autocomplete="email"></label>
+    <label>Password<input type="password" id="password" autocomplete="new-password" required minlength="6"></label>
+    <button type="submit" class="btn btn-primary">Create account</button>
+    <p class="auth-switch">Already have an account? <a href="/login/">Log in</a></p>
+  </form>
+</div>
+
+<script>
+const form = document.getElementById('signup-form');
+const errorBox = document.getElementById('auth-error');
+
+if(localStorage.getItem('naira-coach-token')){
+  window.location.href = '/';
+}
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  errorBox.classList.remove('show');
+  const username = document.getElementById('username').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+
+  try{
+    const res = await fetch('/api/auth/register/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      errorBox.textContent = data.error || 'Something went wrong. Try again.';
+      errorBox.classList.add('show');
+      return;
+    }
+    localStorage.setItem('naira-coach-token', data.token);
+    localStorage.setItem('naira-coach-username', data.username);
+    window.location.href = '/';
+  }catch(err){
+    errorBox.textContent = 'Could not reach the server. Is it running?';
+    errorBox.classList.add('show');
+  }
+});
+</script>
+</body>
+</html>

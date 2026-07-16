@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in — NoviFI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="{% static 'js/theme-init.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="auth-page">
+  <form class="auth-card" id="login-form">
+    <div class="auth-brand">
+      <span class="nav-brand-mark">₦</span>
+      <span class="auth-brand-name">NoviFI</span>
+    </div>
+    <div>
+      <div class="auth-title">Welcome back</div>
+      <p class="auth-sub">Log in to see where your money's headed.</p>
+    </div>
+    <div class="auth-error" id="auth-error"></div>
+    <label>Username<input type="text" id="username" autocomplete="username" required></label>
+    <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+    <button type="submit" class="btn btn-primary">Log in</button>
+    <p class="auth-switch"><a href="#" id="forgot-link">Forgot your password?</a></p>
+    <p class="auth-switch">New here? <a href="/signup/">Create an account</a></p>
+  </form>
+
+  <form class="auth-card" id="forgot-form" style="display:none;">
+    <div class="auth-brand">
+      <span class="nav-brand-mark">₦</span>
+      <span class="auth-brand-name">NotiFI</span>
+    </div>
+    <div>
+      <div class="auth-title">Reset your password</div>
+      <p class="auth-sub">Enter the email on your account and we'll send a reset link.</p>
+    </div>
+    <div class="auth-error" id="forgot-error"></div>
+    <div class="auth-error auth-success" id="forgot-success"></div>
+    <label>Email<input type="email" id="forgot-email" required></label>
+    <button type="submit" class="btn btn-primary">Send reset link</button>
+    <p class="auth-switch"><a href="#" id="back-to-login">Back to log in</a></p>
+  </form>
+</div>
+
+<script>
+const form = document.getElementById('login-form');
+const errorBox = document.getElementById('auth-error');
+
+// If already logged in, skip straight to the app.
+if(localStorage.getItem('naira-coach-token')){
+  window.location.href = '/';
+}
+
+form.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  errorBox.classList.remove('show');
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+
+  try{
+    const res = await fetch('/api/auth/login/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await res.json();
+    if(!res.ok){
+      errorBox.textContent = data.error || 'Something went wrong. Try again.';
+      errorBox.classList.add('show');
+      return;
+    }
+    localStorage.setItem('naira-coach-token', data.token);
+    localStorage.setItem('naira-coach-username', data.username);
+    window.location.href = '/';
+  }catch(err){
+    errorBox.textContent = 'Could not reach the server. Is it running?';
+    errorBox.classList.add('show');
+  }
+});
+
+// Forgot password toggle
+const forgotLink = document.getElementById('forgot-link');
+const backLink = document.getElementById('back-to-login');
+const forgotForm = document.getElementById('forgot-form');
+const forgotError = document.getElementById('forgot-error');
+const forgotSuccess = document.getElementById('forgot-success');
+
+forgotLink.addEventListener('click', (e)=>{
+  e.preventDefault();
+  form.style.display = 'none';
+  forgotForm.style.display = 'flex';
+});
+backLink.addEventListener('click', (e)=>{
+  e.preventDefault();
+  forgotForm.style.display = 'none';
+  form.style.display = 'flex';
+});
+forgotForm.addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  forgotError.classList.remove('show');
+  forgotSuccess.classList.remove('show');
+  const email = document.getElementById('forgot-email').value.trim();
+  try{
+    const res = await fetch('/api/auth/password-reset/request/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+    const data = await res.json();
+    forgotSuccess.textContent = data.message || 'If that email is registered, a reset link has been sent.';
+    forgotSuccess.classList.add('show');
+  }catch(err){
+    forgotError.textContent = 'Could not reach the server.';
+    forgotError.classList.add('show');
+  }
+});
+</script>
+</body>
+</html>
